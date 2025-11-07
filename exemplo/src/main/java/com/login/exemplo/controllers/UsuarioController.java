@@ -1,5 +1,6 @@
 package com.login.exemplo.controllers;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,73 +16,81 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.login.exemplo.dto.UsuarioRequestDTO;
+import com.login.exemplo.dto.UsuarioResponseDTO;
 import com.login.exemplo.entity.Usuario;
 import com.login.exemplo.repositories.UsuarioRepository;
 
+import jakarta.validation.Valid;
+
 @RestController
-@CrossOrigin(origins = "*")
 public class UsuarioController {
 
 	@Autowired
 	UsuarioRepository usuarioRepository;
-	
+
 	@PostMapping(value = "usuario/cadastro")
-	public ResponseEntity<Usuario> SaveUser(@RequestBody Usuario user) {
+	public ResponseEntity<Usuario> SaveUser(@Valid @RequestBody UsuarioRequestDTO user) {
 		Usuario usuario = new Usuario(user.getName(), user.getEmail(), user.getPassword());
 		usuarioRepository.save(usuario);
 		return ResponseEntity.ok(usuario);
 	}
-	
+
 	@PostMapping(value = "login")
-	public ResponseEntity<?> login(@RequestBody Usuario user) {
+	public ResponseEntity<?> login(@Valid @RequestBody UsuarioRequestDTO user) {
 		Usuario findUser = usuarioRepository.findByEmail(user.getEmail());
 		if (findUser == null) {
 			return ResponseEntity.ok("Usuário não encontrado");
-		}else {
+		} else {
 			if (findUser.getPassword().equals(user.getPassword())) {
-				return ResponseEntity.ok("Logado com sucesso!!");				
+				return ResponseEntity.ok("Logado com sucesso!!");
 			} else {
 				return ResponseEntity.ok("Senha incorreta");
 
 			}
 		}
 	}
-	
+
 	@GetMapping(value = "usuarios1")
-	public List<Usuario> listaDeUsuarios() {
-	    List<Usuario> listaDeUsuarios = usuarioRepository.findAll();
-	    return listaDeUsuarios;
+	public List<UsuarioResponseDTO> listarUsuarios1() {
+		List<Usuario> usuarios = usuarioRepository.findAll();
+		List<UsuarioResponseDTO> listaDeUsuarios = usuarios.stream().map(UsuarioResponseDTO::new).toList();
+//      List<UsuarioResponseDTO> listaDeUsuarios = new ArrayList();
+//	    for (Usuario usuario : usuarios) {
+//	    	listaDeUsuarios.add(new UsuarioResponseDTO(usuario));
+//	    }
+		return listaDeUsuarios;
 	}
-	
-	@GetMapping(value = "usuarios2")
-	public List<Usuario> listarUsuarios() {
-	    return usuarioRepository.findAll(); //Faz a mesma coisa que o anterior, apenas é mais curto.
-	}
-	
+
 	@GetMapping(value = "{id}")
-	public Optional<Usuario> usuarioPorId(@PathVariable int id) { 
-	    return usuarioRepository.findById(id);
+	public ResponseEntity<?> usuarioPorId(@PathVariable int id) {
+		Optional<Usuario> usuario = usuarioRepository.findById(id);
+		if (usuario.isPresent()) {
+			UsuarioResponseDTO user = new UsuarioResponseDTO(usuario.get());
+			return ResponseEntity.ok(user);
+		} else {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Usuário não encontrado");
+		}
 	}
-	
+
 	@DeleteMapping(value = "/{id}")
 	public ResponseEntity<?> deletar(@PathVariable int id) {
 		if (usuarioRepository.existsById(id)) {
 			usuarioRepository.deleteById(id);
 			return ResponseEntity.status(HttpStatus.OK).body("Excluído com Sucesso!"); // 204
-	} else {
-		return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Esse ID não existe"); // 404
+		} else {
+			return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Esse ID não existe"); // 404
 		}
 	}
 
-	
 	@PutMapping("/{id}")
-	public ResponseEntity<?> atualizar(@PathVariable int id, @RequestBody Usuario novoUsuario) {
+	public ResponseEntity<?> atualizar(@PathVariable int id, @Valid @RequestBody UsuarioRequestDTO atualizarUsuario) {
 		Optional<Usuario> UsuarioExistente = usuarioRepository.findById(id);
-		
+
 		if (UsuarioExistente.isPresent()) {
 			Usuario Usuario = UsuarioExistente.get();
-			Usuario.setName(novoUsuario.getName());
-			Usuario.setPassword(novoUsuario.getPassword());
+			Usuario.setName(atualizarUsuario.getName());
+			Usuario.setPassword(atualizarUsuario.getPassword());
 			usuarioRepository.save(Usuario);
 			return ResponseEntity.ok(Usuario);
 		} else {

@@ -12,10 +12,9 @@ import jakarta.persistence.Table;
 public class Produto {
 
 	@Id
-	@GeneratedValue(strategy = GenerationType.SEQUENCE)
+	@GeneratedValue(strategy = GenerationType.AUTO)
 	private int id;
 	private String name;
-	@Column(unique = true)
 	private double preco;
 	private int quantidade;
 
